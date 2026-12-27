@@ -1,0 +1,22 @@
+#cloud-config
+# Optional one-paste bootstrap for a fresh Ubuntu 22.04/24.04 VPS (Hetzner,
+# Oracle, DigitalOcean, ...). It installs Docker, downloads this repository to
+# /opt/instaon-tv and prepares .env. Then SSH in and finish with:
+#
+#   cd /opt/instaon-tv && sudo ./scripts/cloud-up.sh
+#
+# The script asks for the recorder (NVR) login password, builds the container,
+# starts HTTPS automatically and prints the gateway URL + pairing code.
+#
+# Progress: /var/log/cloud-init-output.log
+package_update: true
+packages:
+  - git
+  - curl
+  - ca-certificates
+
+runcmd:
+  - [ sh, -c, "if [ ! -d /opt/instaon-tv/.git ]; then git clone --depth 1 https://github.com/surajpynb/tv.git /opt/instaon-tv; fi" ]
+  - [ sh, -c, "cd /opt/instaon-tv && [ -f .env ] || (cp .env.example .env && chmod 600 .env)" ]
+  - [ sh, -c, "command -v docker >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh" ]
+  - [ sh, -c, "chmod +x /opt/instaon-tv/scripts/*.sh" ]

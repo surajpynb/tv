@@ -138,6 +138,28 @@ test('loadConfig gives environment variables precedence over the env file and CL
   assert.equal(config.ffmpeg.binPath, path.join(dir, 'bin/ffmpeg'));
 });
 
+test('loadConfig reads deployment switches: PUBLIC_URL, TRUST_PROXY, PAIRING_ENABLED', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'instaon-config-'));
+  const file = path.join(dir, 'missing.env');
+  const defaults = loadConfig({ argv: [], env: {}, envFile: file });
+  assert.equal(defaults.publicUrl, '');
+  assert.equal(defaults.trustProxy, false);
+  assert.equal(defaults.auth.pairingEnabled, true);
+
+  const cloud = loadConfig({
+    argv: [],
+    env: {
+      PUBLIC_URL: 'https://tv.example.com/',
+      TRUST_PROXY: '1',
+      PAIRING_ENABLED: 'false',
+    },
+    envFile: file,
+  });
+  assert.equal(cloud.publicUrl, 'https://tv.example.com');
+  assert.equal(cloud.trustProxy, true);
+  assert.equal(cloud.auth.pairingEnabled, false);
+});
+
 test('loadConfig reads boolean flags and empty values sensibly', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'instaon-config-'));
   const config = loadConfig({

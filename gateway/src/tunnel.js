@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import { log as writeLog, stripAnsi } from './util.js';
 
 /**
@@ -84,7 +85,13 @@ export class TunnelManager extends EventEmitter {
 
     let child;
     try {
-      child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } });
+      // dh-fwd writes dh-fwd.log to its working directory; keep that in the data folder.
+      const cwd = fs.existsSync(this.config.dataDir) ? this.config.dataDir : undefined;
+      child = spawn(bin, args, {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env },
+        ...(cwd ? { cwd } : {}),
+      });
     } catch (err) {
       this._scheduleRestart(`Could not start dh-fwd: ${err.message}`);
       return;

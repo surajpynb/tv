@@ -50,7 +50,7 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): Screen {
             <label class="step-label" for="gateway-url"><span class="step-num">1</span> Gateway address</label>
             <input id="gateway-url" class="text-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off"
               spellcheck="false" placeholder="http://192.168.1.20:8787" value="${esc(initialUrl)}" data-focusable />
-            <div class="field-hint">Printed in the gateway terminal window — for example <code>http://192.168.1.20:8787</code></div>
+            <div class="field-hint">The address shown by your gateway — for example <code>https://tv.example.com</code> or <code>http://192.168.1.20:8787</code></div>
           </div>
 
           <div class="setup-step">
@@ -68,7 +68,7 @@ export function mountSetup(root: HTMLElement, ctx: AppContext): Screen {
               ${icon('check')}<span>Connect to gateway</span>
             </button>
           </div>
-          <div class="setup-foot">The pairing code changes only if you reset the gateway data folder. Run <code>npm run pair-code</code> to display it again.</div>
+          <div class="setup-foot">The pairing code is printed by the gateway (<code>print-pair-code.js</code>) and stays the same until its data folder is reset.</div>
         </div>
       </div>
     </div>`;

@@ -1,0 +1,63 @@
+# Cloud / Docker deployment for InstaOn TV Gateway.
+#
+#   cp .env.example .env    # edit GATEWAY_DOMAIN, NVR_PASSWORD, ...
+#   docker compose up -d --build
+#   docker compose exec gateway node gateway/src/print-pair-code.js
+#
+# Only Caddy (ports 80/443) is public. The gateway, go2rtc, dh-fwd and FFmpeg
+# run together in the "gateway" container and keep their state in a volume.
+name: instaon-tv
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${GATEWAY_IMAGE:-instaon-tv-gateway:latest}
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      DATA_DIR: /data
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "8787"
+      PUBLIC_URL: https://${GATEWAY_DOMAIN:?Set GATEWAY_DOMAIN in .env}
+      TRUST_PROXY: "1"
+    volumes:
+      - gateway-data:/data
+    expose:
+      - "8787"
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      GATEWAY_DOMAIN: ${GATEWAY_DOMAIN:?Set GATEWAY_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  gateway-data:
+  caddy-data:
+  caddy-config:

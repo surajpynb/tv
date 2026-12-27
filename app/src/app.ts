@@ -28,6 +28,14 @@ const DEFAULT_SETTINGS: AppSettings = { layout: '4x4', lastPlaybackChannel: 1 };
 const STATUS_POLL_MS = 5000;
 const OFFLINE_RETRY_MS = 3000;
 
+// Optional gateway address baked into a build, so a packaged TV app only needs
+// the 6-digit code:
+//   VITE_DEFAULT_GATEWAY_URL=https://tv.example.com npm run app:package
+const BUILD_GATEWAY_URL = (() => {
+  const raw = String(import.meta.env.VITE_DEFAULT_GATEWAY_URL || '').trim();
+  return raw ? normalizeGatewayUrl(raw) : '';
+})();
+
 function storageGet(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -286,6 +294,7 @@ export function startApp(appEl: HTMLElement): void {
       return paired ? client.baseUrl : '';
     },
     defaultGatewayUrl() {
+      if (BUILD_GATEWAY_URL) return BUILD_GATEWAY_URL;
       try {
         if (location.protocol === 'http:' || location.protocol === 'https:') {
           const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';

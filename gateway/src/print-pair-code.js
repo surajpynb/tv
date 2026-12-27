@@ -29,8 +29,16 @@ if (!state?.pairingCode) {
   process.exit(0);
 }
 
+const urls = config.publicUrl
+  ? [config.publicUrl]
+  : (ips.length ? ips : ['localhost']).map((ip) => `http://${ip}:${config.port}`);
+
 console.log(`Gateway      : ${config.gatewayName}`);
-console.log(`Gateway URL  : ${(ips.length ? ips : ['localhost']).map((ip) => `http://${ip}:${config.port}`).join('  ')}`);
-console.log(`Pairing code : ${state.pairingCode}`);
+console.log(`Gateway URL  : ${urls.join('  ')}`);
+if (config.auth.pairingEnabled) {
+  console.log(`Pairing code : ${state.pairingCode}`);
+} else {
+  console.log('Pairing code : disabled (PAIRING_ENABLED=false — new TVs cannot pair)');
+}
 console.log(`Paired at    : ${state.createdAt}`);
 console.log('Enter the gateway URL and pairing code in the TV app setup screen.');

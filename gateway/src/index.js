@@ -150,6 +150,23 @@ export function lanAddresses() {
   return out;
 }
 
+/**
+ * The address used for pairing rate limits. Behind a trusted reverse proxy
+ * (TRUST_PROXY=1) the proxy appends the real client address to X-Forwarded-For,
+ * so the right-most entry is the one to trust.
+ */
+export function clientIp(req, trustProxy = false) {
+  if (trustProxy) {
+    const header = req.headers['x-forwarded-for'];
+    const raw = Array.isArray(header) ? header.join(',') : header;
+    if (raw) {
+      const parts = String(raw).split(',').map((part) => part.trim()).filter(Boolean);
+      if (parts.length) return parts[parts.length - 1];
+    }
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
 function isConfigured(config) {
   if (config.demo) return true;
   if (!config.nvr.password) return false;
@@ -507,7 +524,11 @@ async function main() {
     }
 
     if (method === 'POST' && pathname === '/api/pair') {
-      const ip = req.socket.remoteAddress || 'unknown';
+      if (!config.auth.pairingEnabled) {
+        sendJson(res, 403, { error: 'Pairing is disabled on this gateway.', code: 'PAIRING_DISABLED' });
+        return;
+      }
+      const ip = clientIp(req, config.trustProxy);
       const limit = guard.check(ip);
       if (!limit.allowed) {
         sendJson(
@@ -719,9 +740,17 @@ async function main() {
   console.log(` InstaOn TV Gateway v${APP_VERSION}`);
   console.log(` Mode          : ${config.demo ? 'DEMO (synthetic camera feeds)' : `LIVE (${config.tunnelMode === 'lan' ? 'direct LAN' : 'InstaOn P2P tunnel'})`}`);
   console.log(` Recorder      : InstaOn ID ${config.instaonId}  ·  ${config.channels} channels`);
-  console.log(` Pairing code  : ${store.pairingCode}    <-- enter this on the TV`);
-  console.log(` TV app URL    : ${urls[0] || `http://localhost:${config.port}`}  (open in a browser to test)`);
-  if (urls.length > 1) console.log(` Other URLs    : ${urls.slice(1).join('  ')}`);
+  if (config.auth.pairingEnabled) {
+    console.log(` Pairing code  : ${store.pairingCode}    <-- enter this on the TV`);
+  } else {
+    console.log(' Pairing       : disabled (PAIRING_ENABLED=false) — new TVs cannot pair');
+  }
+  console.log(` TV app URL    : ${config.publicUrl || urls[0] || `http://localhost:${config.port}`}  (open in a browser to test)`);
+  if (config.publicUrl && urls.length) {
+    console.log(` LAN URL       : ${urls.join('  ')}`);
+  } else if (urls.length > 1) {
+    console.log(` Other URLs    : ${urls.slice(1).join('  ')}`);
+  }
   console.log(` Local URL     : http://localhost:${config.port}`);
   console.log(` Data folder   : ${config.dataDir}`);
   if (!config.demo && !config.nvr.password) {

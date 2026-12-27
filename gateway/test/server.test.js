@@ -24,7 +24,7 @@ function freePort() {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Start a throwaway demo gateway on a free port using a temporary data folder. */
-async function startGateway() {
+async function startGateway(extraEnv = {}) {
   const port = await freePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'instaon-server-'));
   const output = [];
@@ -37,6 +37,7 @@ async function startGateway() {
         DATA_DIR: dataDir,
         DEMO_DIR: path.join(ROOT, 'gateway/data/demo'),
         PAIRING_CODE: PAIR_CODE,
+        ...extraEnv,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -436,4 +437,48 @@ test('gateway HTTP API: auth, pairing, cameras, demo streams, playback and locko
     // Existing paired TVs are unaffected by a locked pairing endpoint.
     assert.equal((await get('/api/bootstrap', token)).status, 200);
   }
+});
+
+test('gateway HTTP API: pairing can be disabled after the TV is paired', async (t) => {
+  const gw = await startGateway({ PAIRING_ENABLED: 'false' });
+  t.after(() => gw.stop());
+
+  const res = await fetch(`${gw.base}/api/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: PAIR_CODE }),
+  });
+  assert.equal(res.status, 403);
+  const body = await res.json();
+  assert.equal(body.code, 'PAIRING_DISABLED');
+  assert.match(body.error, /disabled/i);
+  assert.match(gw.output.join(''), /Pairing\s+: disabled/);
+});
+
+test('gateway HTTP API: TRUST_PROXY rate-limits per forwarded client address', async (t) => {
+  const gw = await startGateway({ TRUST_PROXY: '1' });
+  t.after(() => gw.stop());
+
+  const pair = (code, forwardedFor) =>
+    fetch(`${gw.base}/api/pair`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(forwardedFor ? { 'X-Forwarded-For': forwardedFor } : {}),
+      },
+      body: JSON.stringify({ code }),
+    });
+
+  for (let i = 1; i <= 8; i += 1) {
+    assert.equal((await pair('999999', '203.0.113.10')).status, 401);
+  }
+  // The locked client stays locked even when it prepends spoofed addresses:
+  // the proxy-appended (right-most) address is the one that counts.
+  assert.equal((await pair(PAIR_CODE, '203.0.113.10')).status, 429);
+  assert.equal((await pair(PAIR_CODE, '198.51.100.77, 203.0.113.10')).status, 429);
+
+  // A different client behind the same proxy is not affected and can pair.
+  const other = await pair('246-810', '203.0.113.20, 10.0.0.2');
+  assert.equal(other.status, 200);
+  assert.match((await other.json()).token, /^[0-9a-f]{48}$/);
 });

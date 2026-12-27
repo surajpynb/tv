@@ -112,6 +112,10 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, en
     host,
     port,
     dataDir,
+    // Set when the gateway is published by a reverse proxy / tunnel (e.g. https://tv.example.com).
+    publicUrl: get('PUBLIC_URL', '').replace(/\/+$/, ''),
+    // Trust X-Forwarded-For for the TV's address (only behind a reverse proxy you control).
+    trustProxy: toBool(get('TRUST_PROXY'), false),
     demoDir: resolveFromRoot(get('DEMO_DIR', path.join(dataDir, 'demo'))),
     instaonId: get('INSTAON_ID', '2307012965004554'),
     channels,
@@ -177,6 +181,8 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, en
     auth: {
       pairingCode: get('PAIRING_CODE', ''),
       token: get('GATEWAY_TOKEN', ''),
+      // Set PAIRING_ENABLED=false after the TV is paired to reject new pairings.
+      pairingEnabled: toBool(get('PAIRING_ENABLED'), true),
     },
   };
   return config;

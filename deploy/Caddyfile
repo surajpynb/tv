@@ -1,0 +1,20 @@
+# Reverse proxy for the cloud gateway. Caddy obtains and renews the HTTPS
+# certificate automatically (Let's Encrypt) and is the only public service.
+{$GATEWAY_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy gateway:8787 {
+		# Do not buffer HLS playlists and segments.
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

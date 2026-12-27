@@ -11,7 +11,10 @@
  * demo gateway instead set GATEWAY_URL (and GATEWAY_STATE_FILE if its data
  * folder is not gateway/data).
  *
- * Env: GATEWAY_URL, GATEWAY_STATE_FILE, CHROME_PATH, SHOT_DIR, NO_SHOTS=1, HEADFUL=1, KEEP_OPEN=1
+ * Env: GATEWAY_URL, GATEWAY_STATE_FILE, CHROME_PATH, SHOT_DIR, NO_SHOTS=1, HEADFUL=1, KEEP_OPEN=1,
+ *      APP_URL (load the app from another origin, e.g. file:///.../app/dist/index.html to
+ *      simulate a packaged TV app), EDIT_GATEWAY_URL=1 (type GATEWAY_URL into the field when
+ *      the app was not built with it baked in)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +23,7 @@ import puppeteer from 'puppeteer-core';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.env.GATEWAY_URL || 'http://127.0.0.1:8787').replace(/\/$/, '');
+const APP_BASE = (process.env.APP_URL || BASE).replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const OUT = process.env.SHOT_DIR || '/tmp/instaon-shots';
 const SHOTS = !process.env.NO_SHOTS;
@@ -82,6 +86,7 @@ const browser = await puppeteer.launch({
     '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding',
     '--mute-audio',
+    ...(process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
   ],
   defaultViewport: { width: 1920, height: 1080, deviceScaleFactor: 1 },
 });
@@ -149,11 +154,18 @@ async function waitFor(fn, timeoutMs = 15000, interval = 250) {
 // ---------------------------------------------------------------------------
 {
   const done = step('Load app (fresh TV storage) and show the pairing screen');
-  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.goto(APP_BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.setup-card', { timeout: 10000 });
   await sleep(450);
   const kicker = await text('.card-kicker');
   check(/Pair this TV/i.test(kicker), `Setup screen should show "Pair this TV" (got "${kicker}")`);
+  if (process.env.EDIT_GATEWAY_URL === '1') {
+    // Simulates using the on-screen keyboard on a TV when no URL is baked in.
+    await page.click('#gateway-url', { clickCount: 3 });
+    await page.type('#gateway-url', BASE);
+    await page.keyboard.press('Enter');
+    await sleep(100);
+  }
   const urlValue = await page.$eval('#gateway-url', (el) => el.value);
   check(urlValue === BASE, `Gateway URL input should default to ${BASE} (got "${urlValue}")`);
   await shot('01-setup');

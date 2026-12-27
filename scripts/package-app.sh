@@ -20,7 +20,14 @@ if [ ! -x "$ARES_BIN" ]; then
   exit 1
 fi
 
-echo "==> Building TV app (Vite)"
+if [ -z "${VITE_DEFAULT_GATEWAY_URL:-}" ] && [ -n "${DEFAULT_GATEWAY_URL:-}" ]; then
+  export VITE_DEFAULT_GATEWAY_URL="$DEFAULT_GATEWAY_URL"
+fi
+if [ -n "${VITE_DEFAULT_GATEWAY_URL:-}" ]; then
+  echo "==> Building TV app (Vite) — default gateway $VITE_DEFAULT_GATEWAY_URL"
+else
+  echo "==> Building TV app (Vite)"
+fi
 npm run app:build
 
 echo "==> Staging webOS app"
