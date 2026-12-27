@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+app/node_modules/
+
+# Build output
+app/dist/
+build/
+dist/
+*.ipk
+
+# Gateway runtime data (pairing token, generated go2rtc config, logs, cache)
+gateway/data/
+gateway/.env
+.env
+*.log
+
+# Downloaded / built third-party binaries and sources
+third_party/bin/
+third_party/go2rtc/
+third_party/dh-fwd-src/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp

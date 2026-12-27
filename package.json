@@ -1,0 +1,32 @@
+{
+  "name": "instaon-tv",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live grid, full-screen viewing and recorded playback of CP Plus InstaOn cameras on LG webOS TVs.",
+  "type": "module",
+  "workspaces": [
+    "app"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "gateway": "node gateway/src/index.js",
+    "gateway:demo": "node gateway/src/index.js --demo",
+    "pair-code": "node gateway/src/print-pair-code.js",
+    "app:dev": "npm --workspace app run dev",
+    "app:build": "npm --workspace app run build",
+    "app:package": "bash scripts/package-app.sh",
+    "test": "node --test gateway/test/*.test.js",
+    "test:smoke": "bash scripts/smoke-test.sh",
+    "check": "npm run test && npm --workspace app run typecheck && npm run app:build",
+    "service:install": "bash scripts/install-macos-service.sh",
+    "service:uninstall": "bash scripts/uninstall-macos-service.sh"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@webos-tools/cli": "^3.2.6",
+    "puppeteer-core": "^26.3.0"
+  }
+}

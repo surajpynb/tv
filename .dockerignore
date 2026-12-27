@@ -1,0 +1,13 @@
+node_modules
+app/node_modules
+app/dist
+build
+*.ipk
+gateway/data
+gateway/.env
+.env
+*.log
+third_party/bin
+third_party/go2rtc
+third_party/dh-fwd-src
+.DS_Store
