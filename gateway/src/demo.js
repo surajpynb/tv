@@ -117,14 +117,18 @@ const RECORDING_PATTERNS = [
   ],
 ];
 
-/** Deterministic synthetic recording blocks for the demo player. */
+/**
+ * Deterministic synthetic recording blocks for the demo player. Demo listings do
+ * not depend on the current time of day, so a demo (and the browser smoke test)
+ * always has sample recordings to show, even just after midnight.
+ */
 export function getDemoRecordings(channel, date, now = new Date()) {
   const parts = parseDateParts(date);
   if (!parts) return [];
   const dayStart = new Date(parts.y, parts.mo, parts.d, 0, 0, 0, 0);
   const dayEnd = new Date(parts.y, parts.mo, parts.d, 23, 59, 59, 0);
-  const nowMs = now.getTime();
-  if (dayStart.getTime() > nowMs) return [];
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  if (dayStart.getTime() > todayStart.getTime()) return [];
   const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 0, 0, 0, 0).getTime();
   if (dayStart.getTime() < sevenDaysAgo) return [];
   const patternIndex = ((Number(channel) - 1) * 3 + parts.d) % RECORDING_PATTERNS.length;
@@ -137,16 +141,12 @@ export function getDemoRecordings(channel, date, now = new Date()) {
     const offset = ((Number(channel) * 7) % 11) - 5;
     start = new Date(start.getTime() + offset * 60 * 1000);
     if (end.getTime() > dayEnd.getTime()) end = dayEnd;
-    if (start.getTime() >= nowMs) continue;
-    if (end.getTime() > nowMs) end = new Date(nowMs);
-    const endFloored = new Date(Math.floor(end.getTime() / 60000) * 60000);
-    if (endFloored.getTime() - start.getTime() < 5 * 60000) continue;
     results.push({
       channel: Number(channel),
       start: formatLocal(start),
-      end: formatLocal(endFloored),
+      end: formatLocal(end),
       startMs: start.getTime(),
-      endMs: endFloored.getTime(),
+      endMs: end.getTime(),
     });
   }
   return results;

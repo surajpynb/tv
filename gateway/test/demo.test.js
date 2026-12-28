@@ -161,7 +161,7 @@ test('formatLocal writes local YYYY-MM-DD HH:MM:SS', () => {
   assert.equal(formatLocal(new Date(2026, 0, 2, 3, 4, 5)), '2026-01-02 03:04:05');
 });
 
-test('getDemoRecordings is deterministic, respects "now" and the 7-day retention window', () => {
+test('getDemoRecordings is deterministic and respects the 7-day retention window', () => {
   const now = new Date(2026, 11, 27, 12, 0, 0);
   const today = '2026-12-27';
   const ch1 = getDemoRecordings(1, today, now);
@@ -169,11 +169,13 @@ test('getDemoRecordings is deterministic, respects "now" and the 7-day retention
   for (const rec of ch1) {
     assert.equal(rec.channel, 1);
     assert.ok(rec.endMs > rec.startMs);
-    assert.ok(rec.endMs <= now.getTime(), 'recordings never extend into the future');
     assert.ok(rec.startMs >= new Date(2026, 11, 27, 0, 0, 0).getTime());
+    assert.ok(rec.endMs <= new Date(2026, 11, 28, 0, 0, 0).getTime());
     assert.match(rec.start, /^2026-12-27 \d{2}:\d{2}:\d{2}$/);
   }
   assert.deepEqual(getDemoRecordings(1, today, now), ch1);
+  // Recordings are available all day, even just after midnight.
+  assert.deepEqual(getDemoRecordings(1, today, new Date(2026, 11, 27, 0, 1, 0)), ch1);
   // Different channels use different recording patterns.
   const ch2 = getDemoRecordings(2, today, now);
   assert.ok(ch2.length >= 1);
@@ -190,9 +192,4 @@ test('getDemoRecordings is deterministic, respects "now" and the 7-day retention
   // Malformed dates return no recordings.
   assert.deepEqual(getDemoRecordings(1, '27-12-2026', now), []);
   assert.deepEqual(getDemoRecordings(1, '2026-13-99', now), []);
-  // All-day recordings include the full day once "now" is after midnight.
-  const afterMidnight = new Date(2026, 11, 28, 0, 1, 0);
-  const completedDay = getDemoRecordings(4, today, afterMidnight);
-  assert.ok(completedDay.length >= 1);
-  for (const rec of completedDay) assert.ok(rec.endMs <= new Date(2026, 11, 28, 0, 0, 0).getTime());
 });
