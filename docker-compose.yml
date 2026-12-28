@@ -24,6 +24,8 @@ services:
       GATEWAY_PORT: "8787"
       PUBLIC_URL: https://${GATEWAY_DOMAIN:?Set GATEWAY_DOMAIN in .env}
       TRUST_PROXY: "1"
+      # Recorder timestamps and TV dates are local time; match the recorder's timezone.
+      TZ: ${TZ:-Asia/Kolkata}
     volumes:
       - gateway-data:/data
     expose:

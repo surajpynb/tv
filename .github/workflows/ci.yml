@@ -34,14 +34,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Generate demo feeds
+        run: node scripts/generate-demo-assets.mjs
+
       - name: Gateway tests
         run: npm test
 
       - name: Typecheck TV app
         run: npm --workspace app run typecheck
-
-      - name: Generate demo feeds
-        run: node scripts/generate-demo-assets.mjs
 
       - name: Browser smoke test (pairing, live grid, playback, settings)
         run: bash scripts/smoke-test.sh

@@ -17,6 +17,7 @@ import { DEMO_CAMERAS } from '../gateway/src/demo.js';
 const config = loadConfig({ argv: [] });
 const OUT = path.join(config.demoDir, 'segments');
 const OVERLAYS = path.join(config.demoDir, 'overlays');
+const MANIFEST = path.join(config.demoDir, 'manifest.json');
 
 function findFfmpeg() {
   for (const bin of [config.ffmpeg.bin, 'ffmpeg']) {
@@ -61,6 +62,13 @@ function overlaySvg(cam) {
   <text x="930" y="49" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="2" fill="#ffffff" fill-opacity="0.72">SYNTHETIC DEMO SIGNAL</text>
   <text x="930" y="500" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="1.5" fill="#ffffff" fill-opacity="0.5">LOOPING TEST FEED</text>
 </svg>`;
+}
+
+// `--if-missing` lets `npm test` / smoke tests reuse an existing demo asset folder
+// instead of regenerating the 88 MB of clips on every run.
+if (process.argv.includes('--if-missing') && fs.existsSync(MANIFEST)) {
+  console.log(`Demo assets already present in ${config.demoDir}`);
+  process.exit(0);
 }
 
 const ffmpeg = findFfmpeg();
@@ -144,5 +152,5 @@ for (const cam of DEMO_CAMERAS) {
 }
 
 manifest.generatedAt = new Date().toISOString();
-fs.writeFileSync(path.join(config.demoDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+fs.writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`Demo assets ready in ${config.demoDir} (16 cameras).`);
