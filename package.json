@@ -18,7 +18,7 @@
     "app:dev": "npm --workspace app run dev",
     "app:build": "npm --workspace app run build",
     "app:package": "bash scripts/package-app.sh",
-    "pretest": "node scripts/generate-demo-assets.mjs --if-missing",
+    "pretest": "node scripts/generate-demo-assets.mjs --if-missing && npm run app:build",
     "test": "node --test gateway/test/*.test.js",
     "test:smoke": "bash scripts/smoke-test.sh",
     "check": "npm run test && npm --workspace app run typecheck && npm run app:build",
