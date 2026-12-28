@@ -226,7 +226,7 @@ Open the printed URL (`http://localhost:8787`) in Chrome and pair with the print
 To exercise the same app against a local live gateway (needs `gateway/.env`): `cp gateway/.env.example gateway/.env`, fill it in and run `npm run gateway`.
 
 ```bash
-npm test                 # 49 gateway unit + HTTP integration tests
+npm test                 # 49 gateway tests (builds the app + demo feeds if needed)
 npm run check            # tests + typecheck + app build
 npm run test:smoke       # build + throwaway demo gateway + headless Chrome end-to-end test
 npm run app:dev          # Vite dev server on http://127.0.0.1:5173 (expects a gateway on :8787)
@@ -285,6 +285,7 @@ Mouse/pointer clicks also work in a desktop browser. Keyboard equivalents: arrow
 | `PAIRING_ENABLED` | `true` | `false` rejects new pairings (`403 PAIRING_DISABLED`) |
 | `PUBLIC_URL` | empty | Public URL printed in the banner and `print-pair-code.js` (set by Compose) |
 | `TRUST_PROXY` | `0` | `1` uses the right-most `X-Forwarded-For` address for rate limits (set by Compose) |
+| `TZ` | `Asia/Kolkata` (Compose) | Container timezone; keep it aligned with the recorder's clock and the TV |
 | `DATA_DIR` | `gateway/data` (`/data` in Docker) | State, overrides, cache |
 | `DEMO` / `--demo` | off | Synthetic feeds instead of the recorder |
 
